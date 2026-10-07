@@ -12,7 +12,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="prose prose-lg text-gray-600 font-light mt-12 space-y-6">
           <p>
-            At Bethal Residency, we are committed to protecting the privacy and security of our guests and website visitors. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or stay at our residency.
+            At Bethel Residency, we are committed to protecting the privacy and security of our guests and website visitors. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or stay at our residency.
           </p>
           
           <h3 className="text-2xl font-serif text-brand-charcoal pt-4">Information We Collect</h3>
@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
 
           <h3 className="text-2xl font-serif text-brand-charcoal pt-4">How We Use Collected Information</h3>
           <p>
-            Bethal Residency may collect and use personal information for the following purposes:
+            Bethel Residency may collect and use personal information for the following purposes:
           </p>
           <ul className="list-disc pl-6 space-y-2">
             <li>To improve customer service: Information you provide helps us respond to your customer service requests and support needs more efficiently.</li>
@@ -35,9 +35,9 @@ export default function PrivacyPolicyPage() {
           <p>
             If you have any questions about this Privacy Policy, the practices of this site, or your dealings with this site, please contact us at:
             <br /><br />
-            <strong>Bethal Residency</strong><br />
-            Batlabari New Rangia Behind NBU,<br />
-            P.S. Matigara, Dist. Darjeeling,<br />
+            <strong>Bethel Residency</strong><br />
+            Batlabari, P.O Rangia<br />
+            Lower Bagdogra, Police station Bagdogra, 735014<br />
             West Bengal, India<br />
             Email: bethelresidencyslg@gmail.com<br />
             Phone: +91 89678 15300

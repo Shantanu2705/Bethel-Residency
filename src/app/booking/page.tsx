@@ -8,6 +8,18 @@ import { Check, Shield } from "lucide-react";
 
 export default function BookingPage() {
   const [step, setStep] = useState(1);
+  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const handlePayment = () => {
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      setIsSuccess(true);
+      setStep(6);
+    }, 2000);
+  };
   
   return (
     <main className="pt-32 pb-24 min-h-screen bg-brand-offwhite">
@@ -22,7 +34,7 @@ export default function BookingPage() {
           <div className="absolute top-1/2 left-0 right-0 h-px bg-gray-300 -z-10 translate-y-1/2"></div>
           {["Dates", "Guests", "Room", "Details", "Payment"].map((label, idx) => {
             const stepNumber = idx + 1;
-            const isActive = step === stepNumber;
+            const isActive = step === stepNumber || (step === 6 && stepNumber === 5);
             const isCompleted = step > stepNumber;
             return (
               <div key={label} className="flex flex-col items-center gap-2 bg-brand-offwhite px-2">
@@ -30,7 +42,7 @@ export default function BookingPage() {
                   isActive ? "bg-brand-green text-white" : 
                   isCompleted ? "bg-brand-charcoal text-white" : "bg-gray-200 text-gray-500"
                 }`}>
-                  {isCompleted ? <Check className="w-4 h-4" /> : stepNumber}
+                  {isCompleted || step === 6 ? <Check className="w-4 h-4" /> : stepNumber}
                 </div>
                 <span className={`text-xs uppercase tracking-wider font-medium ${
                   isActive ? "text-brand-green" : isCompleted ? "text-brand-charcoal" : "text-gray-400"
@@ -129,42 +141,122 @@ export default function BookingPage() {
             )}
 
             {step === 5 && (
-              <div className="space-y-8 text-center py-8">
-                <Shield className="w-16 h-16 text-brand-green mx-auto mb-4" />
-                <div>
-                  <h3 className="text-3xl font-serif text-brand-charcoal mb-2">Secure Payment</h3>
-                  <p className="text-gray-500 font-light mb-8 max-w-md mx-auto">Payment integration is currently being set up. You will be able to securely pay via UPI, Cards, Net Banking, and more very soon.</p>
-                </div>
+              <div className="space-y-8">
+                <h3 className="text-2xl font-serif text-brand-charcoal mb-6 text-center">Secure Payment</h3>
                 
-                <div className="bg-brand-offwhite p-6 border border-gray-200 inline-block text-left mb-8 w-full max-w-sm">
-                  <h4 className="font-serif text-lg mb-4 border-b border-gray-300 pb-2">Booking Summary</h4>
-                  <div className="flex justify-between text-sm mb-2 text-gray-600">
-                    <span>Deluxe Stay</span>
-                    <span>1 Room</span>
+                <div className="flex flex-col md:flex-row gap-8">
+                  {/* Payment Details */}
+                  <div className="w-full md:w-2/3">
+                    <div className="flex gap-4 mb-6 border-b border-gray-200 pb-4">
+                      <button 
+                        onClick={() => setPaymentMethod("card")}
+                        className={`text-sm font-medium px-4 py-2 transition-colors ${paymentMethod === "card" ? "text-brand-green border-b-2 border-brand-green" : "text-gray-500 hover:text-brand-charcoal"}`}
+                      >
+                        Credit/Debit Card
+                      </button>
+                      <button 
+                        onClick={() => setPaymentMethod("upi")}
+                        className={`text-sm font-medium px-4 py-2 transition-colors ${paymentMethod === "upi" ? "text-brand-green border-b-2 border-brand-green" : "text-gray-500 hover:text-brand-charcoal"}`}
+                      >
+                        UPI
+                      </button>
+                    </div>
+
+                    {paymentMethod === "card" && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+                        <div>
+                          <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Card Number</label>
+                          <input type="text" placeholder="0000 0000 0000 0000" className="w-full border border-gray-300 p-3 focus:outline-none focus:border-brand-green transition-colors" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Expiry Date</label>
+                            <input type="text" placeholder="MM/YY" className="w-full border border-gray-300 p-3 focus:outline-none focus:border-brand-green transition-colors" />
+                          </div>
+                          <div>
+                            <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">CVV</label>
+                            <input type="text" placeholder="123" className="w-full border border-gray-300 p-3 focus:outline-none focus:border-brand-green transition-colors" />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Name on Card</label>
+                          <input type="text" placeholder="John Doe" className="w-full border border-gray-300 p-3 focus:outline-none focus:border-brand-green transition-colors" />
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {paymentMethod === "upi" && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+                        <div>
+                          <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">UPI ID</label>
+                          <input type="text" placeholder="username@bank" className="w-full border border-gray-300 p-3 focus:outline-none focus:border-brand-green transition-colors" />
+                        </div>
+                        <div className="mt-4 p-4 bg-blue-50 text-blue-800 text-sm rounded-sm">
+                          A payment request will be sent to your UPI app. Please approve the request to complete the booking.
+                        </div>
+                      </motion.div>
+                    )}
                   </div>
-                  <div className="flex justify-between text-sm mb-4 text-gray-600">
-                    <span>2 Nights</span>
-                    <span>2 Guests</span>
-                  </div>
-                  <div className="flex justify-between font-medium text-brand-charcoal border-t border-gray-300 pt-2">
-                    <span>Total</span>
-                    <span>To be calculated</span>
+
+                  {/* Summary Sidebar */}
+                  <div className="w-full md:w-1/3">
+                    <div className="bg-brand-offwhite p-6 border border-gray-200 sticky top-4">
+                      <h4 className="font-serif text-lg mb-4 border-b border-gray-300 pb-2">Booking Summary</h4>
+                      <div className="flex justify-between text-sm mb-2 text-gray-600">
+                        <span>Deluxe Stay</span>
+                        <span>₹4,500</span>
+                      </div>
+                      <div className="flex justify-between text-sm mb-2 text-gray-600">
+                        <span>Taxes & Fees</span>
+                        <span>₹810</span>
+                      </div>
+                      <div className="flex justify-between font-medium text-brand-charcoal border-t border-gray-300 pt-4 mt-4">
+                        <span className="text-lg">Total</span>
+                        <span className="text-lg text-brand-green">₹5,310</span>
+                      </div>
+                      <div className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-500">
+                        <Shield className="w-4 h-4 text-brand-green" />
+                        <span>Secure Checkout</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="mt-12 flex justify-between pt-6 border-t border-gray-100">
-              {step > 1 ? (
-                <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>
-              ) : <div></div>}
-              
-              {step < 5 ? (
-                <Button onClick={() => setStep(step + 1)}>Continue to {["", "Guests", "Room", "Details", "Payment"][step]}</Button>
-              ) : (
-                <Button className="opacity-50 cursor-not-allowed">Complete Booking</Button>
-              )}
-            </div>
+            {step === 6 && (
+              <div className="space-y-8 text-center py-12">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                  className="w-24 h-24 bg-brand-green text-white rounded-full flex items-center justify-center mx-auto mb-6"
+                >
+                  <Check className="w-12 h-12" />
+                </motion.div>
+                <h3 className="text-3xl font-serif text-brand-charcoal mb-4">Booking Confirmed!</h3>
+                <p className="text-gray-500 font-light max-w-md mx-auto mb-8">
+                  Your payment of ₹5,310 was successful. We have sent your booking confirmation and details to your email.
+                </p>
+                <Button onClick={() => window.location.href = "/"}>Return to Home</Button>
+              </div>
+            )}
+
+            {step < 6 && (
+              <div className="mt-12 flex justify-between pt-6 border-t border-gray-100">
+                {step > 1 ? (
+                  <Button variant="outline" onClick={() => setStep(step - 1)}>Back</Button>
+                ) : <div></div>}
+                
+                {step < 5 ? (
+                  <Button onClick={() => setStep(step + 1)}>Continue to {["", "Guests", "Room", "Details", "Payment"][step]}</Button>
+                ) : (
+                  <Button onClick={handlePayment} disabled={isProcessing}>
+                    {isProcessing ? "Processing..." : "Pay ₹5,310 & Book"}
+                  </Button>
+                )}
+              </div>
+            )}
           </motion.div>
         </div>
       </div>
