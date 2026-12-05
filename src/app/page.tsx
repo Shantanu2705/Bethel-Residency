@@ -6,37 +6,13 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import Image from "next/image";
 import { Coffee, Wifi, Car, ShieldCheck, Wind, Utensils } from "lucide-react";
+import { ROOM_OPTIONS } from "@/lib/booking/rooms";
 
 export default function Home() {
-  const rooms = [
-    {
-      id: "deluxe-room",
-      name: "Deluxe Stay",
-      description: "A spacious and elegantly appointed room designed for ultimate relaxation, featuring premium bedding and modern amenities.",
-      image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=1200&auto=format&fit=crop",
-      capacity: "2 Guests",
-      size: "320 sq ft",
-      amenities: ["King Bed", "City View", "Free Wi-Fi"],
-    },
-    {
-      id: "family-suite",
-      name: "Family Suite",
-      description: "Perfect for families or groups, offering multiple beds, a comfortable seating area, and plenty of space to unwind.",
-      image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?q=80&w=1200&auto=format&fit=crop",
-      capacity: "4 Guests",
-      size: "450 sq ft",
-      amenities: ["2 Queen Beds", "Lounge Area", "Free Wi-Fi"],
-    },
-    {
-      id: "premium-room",
-      name: "Comfortable Room",
-      description: "A cozy, well-lit space perfect for solo travelers or couples seeking a quiet and comfortable stay.",
-      image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?q=80&w=1200&auto=format&fit=crop",
-      capacity: "2 Guests",
-      size: "250 sq ft",
-      amenities: ["Queen Bed", "Work Desk", "Free Wi-Fi"],
-    },
-  ];
+  const rooms = ROOM_OPTIONS.slice(0, 3).map((room) => ({
+    ...room,
+    amenities: ["Premium Bedding", "Free Wi-Fi", "En-suite Bath"],
+  }));
 
   const amenities = [
     { icon: Coffee, title: "Premium Hospitality", desc: "Attentive service to ensure your comfort." },

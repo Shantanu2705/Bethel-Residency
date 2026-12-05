@@ -6,7 +6,7 @@ import { SectionHeading } from "../ui/SectionHeading";
 
 export function WelcomeSection() {
   return (
-    <section className="py-24 md:py-32 bg-brand-cream relative overflow-hidden">
+    <section className="pt-44 pb-24 md:pt-40 md:pb-32 bg-brand-cream relative overflow-hidden">
       <div className="container mx-auto px-6 md:px-12">
         <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
           
