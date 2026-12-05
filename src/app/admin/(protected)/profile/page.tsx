@@ -42,7 +42,22 @@ export default function AdminProfilePage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.all([
+      fetch('/api/admin/session').then((r) => r.json()),
+      cmsGetCollection<(CmsAdminUser & { id: string })[]>('admins'),
+    ])
+      .then(([sessRes, list]) => {
+        if (!active) return;
+        if (sessRes.authenticated) setCurrentAdmin(sessRes.admin);
+        setAdmins(list);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load profile');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleAddAdmin = async (e: React.FormEvent) => {

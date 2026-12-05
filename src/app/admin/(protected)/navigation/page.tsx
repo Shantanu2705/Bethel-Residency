@@ -22,7 +22,6 @@ export default function AdminNavigationPage() {
   const [newExternal, setNewExternal] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     try {
       setItems(await cmsGetCollection<CmsNavigationItem[]>('navigation'));
     } catch (err) {
@@ -33,7 +32,20 @@ export default function AdminNavigationPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    cmsGetCollection<CmsNavigationItem[]>('navigation')
+      .then((data) => {
+        if (active) setItems(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load navigation');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleAdd = async (e: React.FormEvent) => {

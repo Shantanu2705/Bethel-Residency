@@ -5,14 +5,14 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { getUserBookings } from '@/actions/booking';
 import { Button } from '@/components/ui/Button';
-import { DownloadPdfButton } from '@/components/admin/DownloadPdfButton';
+import { DownloadPdfButton, InvoiceBookingData } from '@/components/admin/DownloadPdfButton';
 import { updateProfile } from 'firebase/auth';
 import toast from 'react-hot-toast';
 
 export default function DashboardPage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<InvoiceBookingData[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(true);
   const [activeTab, setActiveTab] = useState<'bookings' | 'profile'>('bookings');
   const [isPending, startTransition] = useTransition();
@@ -51,8 +51,8 @@ export default function DashboardPage() {
         await updateProfile(user, { displayName: newName });
         toast.success('Profile updated successfully!');
         // Force re-render to show new name by quickly toggling state or just relying on context
-      } catch (error: any) {
-        toast.error(error.message || 'Failed to update profile');
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : 'Failed to update profile');
       }
     });
   };
@@ -117,7 +117,7 @@ export default function DashboardPage() {
                             <div><span className="font-medium text-gray-900">Check-in:</span> {booking.checkIn}</div>
                             <div><span className="font-medium text-gray-900">Check-out:</span> {booking.checkOut}</div>
                             <div><span className="font-medium text-gray-900">Guests:</span> {booking.guests}</div>
-                            <div><span className="font-medium text-gray-900">Booked on:</span> {new Date(booking.createdAt).toLocaleDateString()}</div>
+                            <div><span className="font-medium text-gray-900">Booked on:</span> {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : '—'}</div>
                           </div>
                         </div>
                         <div className="flex-shrink-0">

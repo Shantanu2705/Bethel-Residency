@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Calendar, Users, Home } from "lucide-react";
 import { Button } from "../ui/Button";
 
 export function BookingWidget() {
+  const router = useRouter();
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState("2");
@@ -13,8 +15,7 @@ export function BookingWidget() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    // This will connect to future booking engine API
-    window.location.href = `/booking?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}&rooms=${rooms}`;
+    router.push(`/booking?checkIn=${checkIn}&checkOut=${checkOut}&guests=${guests}&rooms=${rooms}`);
   };
 
   return (

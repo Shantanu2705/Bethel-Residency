@@ -22,7 +22,6 @@ export default function AdminCelebrationPage() {
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     try {
       setItems(await cmsGetCollection<CmsCelebration[]>('celebrations'));
     } catch (err) {
@@ -33,7 +32,20 @@ export default function AdminCelebrationPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    cmsGetCollection<CmsCelebration[]>('celebrations')
+      .then((data) => {
+        if (active) setItems(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load celebrations');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {

@@ -54,7 +54,6 @@ export default function AdminStayManagementPage() {
   const [slugTouched, setSlugTouched] = useState(false);
 
   const loadRooms = async () => {
-    setLoading(true);
     try {
       const data = await cmsGetCollection<CmsRoom[]>('rooms');
       setRooms(data);
@@ -66,7 +65,20 @@ export default function AdminStayManagementPage() {
   };
 
   useEffect(() => {
-    loadRooms();
+    let active = true;
+    cmsGetCollection<CmsRoom[]>('rooms')
+      .then((data) => {
+        if (active) setRooms(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load rooms');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openNew = () => {

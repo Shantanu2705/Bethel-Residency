@@ -37,107 +37,106 @@ export default function AdminPricingPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [filterType, setFilterType] = useState('all');
 
-  const loadAll = async () => {
-    setLoading(true);
-    try {
-      const [rooms, menu, celebrations, travel, rules] = await Promise.all([
-        cmsGetCollection<CmsRoom[]>('rooms'),
-        cmsGetCollection<CmsMenuItem[]>('menuItems'),
-        cmsGetCollection<CmsCelebration[]>('celebrations'),
-        cmsGetCollection<CmsTravelPackage[]>('travelPackages'),
-        cmsGetCollection<CmsPricingRule[]>('pricing'),
-      ]);
-
-      const ruleMap = new Map(rules.map((r) => [`${r.targetType}:${r.targetId}`, r]));
-
-      const mapped: PricingRow[] = [
-        ...rooms.map((r) => {
-          const rule = ruleMap.get(`room:${r.id}`);
-          return {
-            collection: 'rooms' as const,
-            targetType: 'room' as const,
-            id: r.id,
-            name: r.title,
-            price: rule?.basePrice ?? r.price,
-            discountedPrice: rule?.discountedPrice ?? r.discountedPrice ?? null,
-            discountStartDate: rule?.discountStartDate ?? r.discountStartDate ?? '',
-            discountEndDate: rule?.discountEndDate ?? r.discountEndDate ?? '',
-            weekdayPrice: rule?.weekdayPrice ?? r.weekdayPrice ?? null,
-            weekendPrice: rule?.weekendPrice ?? r.weekendPrice ?? null,
-            seasonalLabel: rule?.seasonalLabel ?? '',
-            seasonalPrice: rule?.seasonalPrice ?? null,
-            seasonalStartDate: rule?.seasonalStartDate ?? '',
-            seasonalEndDate: rule?.seasonalEndDate ?? '',
-            priceUnit: r.priceUnit,
-            enabled: rule?.enabled ?? r.status === 'published',
-          };
-        }),
-        ...menu.map((m) => ({
-          collection: 'menuItems' as const,
-          targetType: 'menu' as const,
-          id: m.id,
-          name: `${m.name} (${m.categoryName})`,
-          price: m.price,
-          discountedPrice: m.discountedPrice ?? null,
-          discountStartDate: '',
-          discountEndDate: '',
-          weekdayPrice: null,
-          weekendPrice: null,
-          seasonalLabel: '',
-          seasonalPrice: null,
-          seasonalStartDate: '',
-          seasonalEndDate: '',
-          priceUnit: m.priceUnit,
-          enabled: m.available,
-        })),
-        ...celebrations.map((c) => ({
-          collection: 'celebrations' as const,
-          targetType: 'celebration' as const,
-          id: c.id,
-          name: c.title,
-          price: c.price,
-          discountedPrice: c.discountedPrice ?? null,
-          discountStartDate: '',
-          discountEndDate: '',
-          weekdayPrice: null,
-          weekendPrice: null,
-          seasonalLabel: '',
-          seasonalPrice: null,
-          seasonalStartDate: '',
-          seasonalEndDate: '',
-          priceUnit: c.pricingType,
-          enabled: c.available,
-        })),
-        ...travel.map((t) => ({
-          collection: 'travelPackages' as const,
-          targetType: 'travel' as const,
-          id: t.id,
-          name: `${t.destination} (${t.title})`,
-          price: t.price,
-          discountedPrice: t.discountedPrice ?? null,
-          discountStartDate: '',
-          discountEndDate: '',
-          weekdayPrice: null,
-          weekendPrice: null,
-          seasonalLabel: '',
-          seasonalPrice: null,
-          seasonalStartDate: '',
-          seasonalEndDate: '',
-          priceUnit: t.pricingType,
-          enabled: t.available,
-        })),
-      ];
-
-      setRows(mapped);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load pricing');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.all([
+      cmsGetCollection<CmsRoom[]>('rooms'),
+      cmsGetCollection<CmsMenuItem[]>('menuItems'),
+      cmsGetCollection<CmsCelebration[]>('celebrations'),
+      cmsGetCollection<CmsTravelPackage[]>('travelPackages'),
+      cmsGetCollection<CmsPricingRule[]>('pricing'),
+    ])
+      .then(([rooms, menu, celebrations, travel, rules]) => {
+        if (!active) return;
+        const ruleMap = new Map(rules.map((r) => [`${r.targetType}:${r.targetId}`, r]));
+        const mapped: PricingRow[] = [
+          ...rooms.map((r) => {
+            const rule = ruleMap.get(`room:${r.id}`);
+            return {
+              collection: 'rooms' as const,
+              targetType: 'room' as const,
+              id: r.id,
+              name: r.title,
+              price: rule?.basePrice ?? r.price,
+              discountedPrice: rule?.discountedPrice ?? r.discountedPrice ?? null,
+              discountStartDate: rule?.discountStartDate ?? r.discountStartDate ?? '',
+              discountEndDate: rule?.discountEndDate ?? r.discountEndDate ?? '',
+              weekdayPrice: rule?.weekdayPrice ?? r.weekdayPrice ?? null,
+              weekendPrice: rule?.weekendPrice ?? r.weekendPrice ?? null,
+              seasonalLabel: rule?.seasonalLabel ?? '',
+              seasonalPrice: rule?.seasonalPrice ?? null,
+              seasonalStartDate: rule?.seasonalStartDate ?? '',
+              seasonalEndDate: rule?.seasonalEndDate ?? '',
+              priceUnit: r.priceUnit,
+              enabled: rule?.enabled ?? r.status === 'published',
+            };
+          }),
+          ...menu.map((m) => ({
+            collection: 'menuItems' as const,
+            targetType: 'menu' as const,
+            id: m.id,
+            name: `${m.name} (${m.categoryName})`,
+            price: m.price,
+            discountedPrice: m.discountedPrice ?? null,
+            discountStartDate: '',
+            discountEndDate: '',
+            weekdayPrice: null,
+            weekendPrice: null,
+            seasonalLabel: '',
+            seasonalPrice: null,
+            seasonalStartDate: '',
+            seasonalEndDate: '',
+            priceUnit: m.priceUnit,
+            enabled: m.available,
+          })),
+          ...celebrations.map((c) => ({
+            collection: 'celebrations' as const,
+            targetType: 'celebration' as const,
+            id: c.id,
+            name: c.title,
+            price: c.price,
+            discountedPrice: c.discountedPrice ?? null,
+            discountStartDate: '',
+            discountEndDate: '',
+            weekdayPrice: null,
+            weekendPrice: null,
+            seasonalLabel: '',
+            seasonalPrice: null,
+            seasonalStartDate: '',
+            seasonalEndDate: '',
+            priceUnit: c.pricingType,
+            enabled: c.available,
+          })),
+          ...travel.map((t) => ({
+            collection: 'travelPackages' as const,
+            targetType: 'travel' as const,
+            id: t.id,
+            name: `${t.destination} (${t.title})`,
+            price: t.price,
+            discountedPrice: t.discountedPrice ?? null,
+            discountStartDate: '',
+            discountEndDate: '',
+            weekdayPrice: null,
+            weekendPrice: null,
+            seasonalLabel: '',
+            seasonalPrice: null,
+            seasonalStartDate: '',
+            seasonalEndDate: '',
+            priceUnit: t.pricingType,
+            enabled: t.available,
+          })),
+        ];
+        setRows(mapped);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load pricing');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const updateRow = (idx: number, patch: Partial<PricingRow>) => {

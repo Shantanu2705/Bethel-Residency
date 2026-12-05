@@ -36,7 +36,6 @@ export default function AdminDiningPage() {
   const [saving, setSaving] = useState(false);
 
   const loadAll = async () => {
-    setLoading(true);
     try {
       const [exp, menu, cats] = await Promise.all([
         cmsGetCollection<CmsDiningExperience[]>('dining'),
@@ -54,7 +53,27 @@ export default function AdminDiningPage() {
   };
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.all([
+      cmsGetCollection<CmsDiningExperience[]>('dining'),
+      cmsGetCollection<CmsMenuItem[]>('menuItems'),
+      cmsGetCollection<CmsDiningCategory[]>('diningCategories'),
+    ])
+      .then(([exp, menu, cats]) => {
+        if (!active) return;
+        setExperiences(exp);
+        setMenuItems(menu);
+        setCategories(cats);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load dining');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveExperience = async (e: React.FormEvent) => {

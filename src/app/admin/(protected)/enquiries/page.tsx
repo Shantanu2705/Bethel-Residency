@@ -19,7 +19,6 @@ export default function AdminEnquiriesPage() {
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     try {
       setEnquiries(await cmsGetCollection<CmsEnquiry[]>('enquiries'));
     } catch (err) {
@@ -30,7 +29,20 @@ export default function AdminEnquiriesPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    cmsGetCollection<CmsEnquiry[]>('enquiries')
+      .then((data) => {
+        if (active) setEnquiries(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load enquiries');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filtered = enquiries.filter((e) => {

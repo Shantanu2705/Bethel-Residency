@@ -20,20 +20,21 @@ export default function AdminBookingsPage() {
   const [deleteTarget, setDeleteTarget] = useState<BookingRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadBookings = async () => {
-    setLoading(true);
-    try {
-      const data = await cmsGetCollection<BookingRow[]>('bookings');
-      setBookings(data);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load bookings');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadBookings();
+    let active = true;
+    cmsGetCollection<BookingRow[]>('bookings')
+      .then((data) => {
+        if (active) setBookings(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load bookings');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleStatusChange = async (id: string, status: string) => {

@@ -110,7 +110,7 @@ export default function TermsPage() {
       title: "11. Damage to Hotel Property",
       content: (
         <div className="space-y-2">
-          <p>Guests shall be responsible for any loss, damage, breakage, or excessive soiling of hotel property caused by the guest or persons staying in or visiting the guest's room.</p>
+          <p>Guests shall be responsible for any loss, damage, breakage, or excessive soiling of hotel property caused by the guest or persons staying in or visiting the guest&apos;s room.</p>
           <p>The hotel reserves the right to recover reasonable repair, replacement, cleaning, or restoration costs from the guest.</p>
         </div>
       )
@@ -138,7 +138,7 @@ export default function TermsPage() {
       title: "14. Food & Beverages",
       content: (
         <ul className="list-disc pl-6 space-y-1">
-          <li>Guests may use the hotel's available food and beverage services.</li>
+          <li>Guests may use the hotel&apos;s available food and beverage services.</li>
           <li>Outside food and beverages may be subject to hotel policy.</li>
           <li>Any food and beverage charges incurred during the stay shall be settled before or at check-out.</li>
         </ul>
@@ -166,7 +166,7 @@ export default function TermsPage() {
       title: "17. Children & Extra Beds",
       content: (
         <div className="space-y-2">
-          <p>Children are welcome subject to the hotel's room occupancy policies.</p>
+          <p>Children are welcome subject to the hotel&apos;s room occupancy policies.</p>
           <p>Extra beds, additional bedding, or other facilities are subject to availability and may incur additional charges.</p>
           <p>Guests are responsible for the supervision and safety of children during their stay.</p>
         </div>
@@ -190,7 +190,7 @@ export default function TermsPage() {
       content: (
         <div className="space-y-2">
           <p>Wi-Fi and other hotel facilities are provided subject to availability.</p>
-          <p>The hotel shall not be responsible for temporary interruption caused by technical issues, maintenance, service-provider problems, or circumstances beyond the hotel's reasonable control.</p>
+          <p>The hotel shall not be responsible for temporary interruption caused by technical issues, maintenance, service-provider problems, or circumstances beyond the hotel&apos;s reasonable control.</p>
         </div>
       )
     },
@@ -212,7 +212,7 @@ export default function TermsPage() {
       title: "23. Hotel's Right to Refuse or Terminate a Stay",
       content: (
         <div className="space-y-2">
-          <p>Bethel Residency reserves the right to refuse accommodation or terminate a guest's stay where reasonably necessary due to: Violation of applicable law; Serious breach of hotel terms and conditions; Threatening, abusive, or violent behavior; Significant disturbance to other guests; Damage to hotel property; Safety or security concerns; or Failure to settle outstanding charges.</p>
+          <p>Bethel Residency reserves the right to refuse accommodation or terminate a guest&apos;s stay where reasonably necessary due to: Violation of applicable law; Serious breach of hotel terms and conditions; Threatening, abusive, or violent behavior; Significant disturbance to other guests; Damage to hotel property; Safety or security concerns; or Failure to settle outstanding charges.</p>
           <p>Any outstanding amounts or applicable charges shall remain payable.</p>
         </div>
       )
@@ -225,7 +225,7 @@ export default function TermsPage() {
       title: "25. Privacy",
       content: (
         <div className="space-y-2">
-          <p>Guest information shall be collected and handled in accordance with the hotel's Privacy Policy and applicable laws.</p>
+          <p>Guest information shall be collected and handled in accordance with the hotel&apos;s Privacy Policy and applicable laws.</p>
           <p>Guests may contact the hotel for information regarding the collection and use of their personal information.</p>
         </div>
       )
@@ -235,7 +235,7 @@ export default function TermsPage() {
       content: (
         <div className="space-y-2">
           <p>By making a reservation, paying the applicable advance, completing check-in, or staying at Bethel Residency, the guest confirms that they have read, understood, and agreed to these Terms & Conditions.</p>
-          <p>The hotel reserves the right to amend these Terms & Conditions from time to time. The applicable terms shall be those in effect at the time of the guest's reservation or stay.</p>
+          <p>The hotel reserves the right to amend these Terms & Conditions from time to time. The applicable terms shall be those in effect at the time of the guest&apos;s reservation or stay.</p>
         </div>
       )
     }

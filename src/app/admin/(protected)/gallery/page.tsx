@@ -29,7 +29,6 @@ export default function AdminGalleryPage() {
     useState<CmsGalleryItem['category']>('property');
 
   const load = async () => {
-    setLoading(true);
     try {
       setItems(await cmsGetCollection<CmsGalleryItem[]>('gallery'));
     } catch (err) {
@@ -40,7 +39,20 @@ export default function AdminGalleryPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    cmsGetCollection<CmsGalleryItem[]>('gallery')
+      .then((data) => {
+        if (active) setItems(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load gallery');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleCreateBatch = async (e: React.FormEvent) => {

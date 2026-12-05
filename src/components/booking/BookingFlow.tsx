@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
@@ -58,21 +58,15 @@ export function BookingFlow({
       ? initialRoomType!
       : roomList[0].id
   );
-  const [customerName, setCustomerName] = useState('');
-  const [email, setEmail] = useState('');
+  const [customerNameInput, setCustomerNameInput] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
   const [paymentOption, setPaymentOption] = useState<'online' | 'hotel'>('online');
   const [isProcessing, setIsProcessing] = useState(false);
 
-  useEffect(() => {
-    if (user?.displayName && !customerName) {
-      setCustomerName(user.displayName);
-    }
-    if (user?.email && !email) {
-      setEmail(user.email);
-    }
-  }, [user, customerName, email]);
+  const customerName = customerNameInput ?? user?.displayName ?? '';
+  const email = emailInput ?? user?.email ?? '';
 
   const selectedRoomObj = roomList.find((r) => r.id === selectedRoomId) || roomList[0];
 
@@ -399,7 +393,7 @@ export function BookingFlow({
                     <input
                       type="text"
                       value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
+                      onChange={(e) => setCustomerNameInput(e.target.value)}
                       placeholder="John Doe"
                       className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors"
                       required
@@ -412,7 +406,7 @@ export function BookingFlow({
                     <input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="john@example.com"
                       className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors"
                       required

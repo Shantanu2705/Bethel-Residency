@@ -22,7 +22,6 @@ export default function AdminTravelPage() {
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     try {
       setPackages(await cmsGetCollection<CmsTravelPackage[]>('travelPackages'));
     } catch (err) {
@@ -33,7 +32,20 @@ export default function AdminTravelPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    cmsGetCollection<CmsTravelPackage[]>('travelPackages')
+      .then((data) => {
+        if (active) setPackages(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load travel packages');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {

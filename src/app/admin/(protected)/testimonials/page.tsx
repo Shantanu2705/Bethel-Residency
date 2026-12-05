@@ -20,7 +20,6 @@ export default function AdminTestimonialsPage() {
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    setLoading(true);
     try {
       setItems(await cmsGetCollection<CmsTestimonial[]>('testimonials'));
     } catch (err) {
@@ -31,7 +30,20 @@ export default function AdminTestimonialsPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    cmsGetCollection<CmsTestimonial[]>('testimonials')
+      .then((data) => {
+        if (active) setItems(data);
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load testimonials');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
