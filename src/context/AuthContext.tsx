@@ -35,7 +35,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setIsAdmin(true);
           } else {
             const res = await fetch('/api/admin/session');
-            const data = await res.json();
+            const text = await res.text();
+            const data = text ? JSON.parse(text) : {};
             setIsAdmin(Boolean(data.authenticated));
           }
         } catch {

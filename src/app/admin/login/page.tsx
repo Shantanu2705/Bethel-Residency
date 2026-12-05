@@ -48,11 +48,25 @@ export default function AdminLoginPage() {
         body: JSON.stringify({ idToken, rememberMe }),
       });
 
-      const data = await sessionRes.json();
+      const rawText = await sessionRes.text();
+      let data: {
+        success?: boolean;
+        error?: string;
+        admin?: { name?: string };
+      } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          data = {};
+        }
+      }
+
       if (!sessionRes.ok || !data.success) {
         await signOut(auth).catch(() => {});
         setError(
-          data.error || 'This account does not have administrator privileges.'
+          data.error ||
+            `Server error (${sessionRes.status}) verifying administrator session. Check Firebase Admin environment variables on your hosting provider.`
         );
         setLoading(false);
         return;

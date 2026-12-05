@@ -7,11 +7,26 @@ import {
 } from '@/lib/auth/admin-session';
 
 export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ authenticated: false, admin: null });
+  try {
+    const session = await getAdminSession();
+    if (!session) {
+      return NextResponse.json({ authenticated: false, admin: null });
+    }
+    return NextResponse.json({ authenticated: true, admin: session });
+  } catch (error) {
+    console.error('[Admin Session] GET error:', error);
+    return NextResponse.json(
+      {
+        authenticated: false,
+        admin: null,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Session verification unavailable.',
+      },
+      { status: 500 }
+    );
   }
-  return NextResponse.json({ authenticated: true, admin: session });
 }
 
 export async function POST(request: NextRequest) {
@@ -70,9 +85,14 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     console.error('[Admin Session] Login error:', error);
+    const message =
+      error instanceof Error
+        ? error.message
+        : 'Authentication verification failed.';
+    const isConfigErr = message.includes('Missing Firebase Admin');
     return NextResponse.json(
-      { success: false, error: 'Authentication verification failed.' },
-      { status: 401 }
+      { success: false, error: message },
+      { status: isConfigErr ? 500 : 401 }
     );
   }
 }
