@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Button } from '@/components/ui/Button';
 import { Check, CreditCard, Building2, Shield } from 'lucide-react';
-import { ROOM_OPTIONS, calculateStayPricing } from '@/lib/booking/rooms';
+import { ROOM_OPTIONS, RoomOption, calculateStayPricing } from '@/lib/booking/rooms';
 import { useAuth } from '@/context/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -16,6 +17,8 @@ interface BookingFlowProps {
   initialGuests?: number;
   initialRooms?: number;
   initialRoomType?: string;
+  availableRooms?: RoomOption[];
+  taxRatePercent?: number;
 }
 
 function getDefaultDates(checkInParam?: string, checkOutParam?: string) {
@@ -36,10 +39,13 @@ export function BookingFlow({
   initialGuests,
   initialRooms,
   initialRoomType,
+  availableRooms,
+  taxRatePercent = 18,
 }: BookingFlowProps) {
   const { user } = useAuth();
   const router = useRouter();
   const defaults = getDefaultDates(initialCheckIn, initialCheckOut);
+  const roomList = availableRooms && availableRooms.length > 0 ? availableRooms : ROOM_OPTIONS;
 
   const [step, setStep] = useState(1);
   const [checkIn, setCheckIn] = useState(defaults.checkIn);
@@ -48,9 +54,9 @@ export function BookingFlow({
   const [children, setChildren] = useState(0);
   const [rooms, setRooms] = useState(Math.max(1, initialRooms ?? 1));
   const [selectedRoomId, setSelectedRoomId] = useState(
-    ROOM_OPTIONS.some((r) => r.id === initialRoomType)
+    roomList.some((r) => r.id === initialRoomType)
       ? initialRoomType!
-      : ROOM_OPTIONS[0].id
+      : roomList[0].id
   );
   const [customerName, setCustomerName] = useState('');
   const [email, setEmail] = useState('');
@@ -68,25 +74,35 @@ export function BookingFlow({
     }
   }, [user, customerName, email]);
 
+  const selectedRoomObj = roomList.find((r) => r.id === selectedRoomId) || roomList[0];
+
   const pricing = useMemo(() => {
+    if (!selectedRoomObj) return null;
     try {
       return calculateStayPricing({
-        roomType: selectedRoomId,
+        roomType: selectedRoomObj.id,
         checkIn,
         checkOut,
         rooms,
+        overridePricePerNight: selectedRoomObj.pricePerNight,
+        overrideRoomName: selectedRoomObj.name,
+        taxRatePercent,
       });
     } catch {
       return null;
     }
-  }, [selectedRoomId, checkIn, checkOut, rooms]);
+  }, [selectedRoomObj, checkIn, checkOut, rooms, taxRatePercent]);
 
   const todayStr = new Date().toISOString().split('T')[0];
 
   const handleNextStep = () => {
     if (step === 1) {
-      if (!checkIn || !checkOut) {
-        toast.error('Please select both check-in and check-out dates.');
+      if (!checkIn) {
+        toast.error('Please select a check-in date.');
+        return;
+      }
+      if (!checkOut) {
+        toast.error('Please select a check-out date.');
         return;
       }
       if (new Date(checkOut) <= new Date(checkIn)) {
@@ -95,8 +111,17 @@ export function BookingFlow({
       }
     }
     if (step === 4) {
-      if (!customerName.trim() || !email.trim() || !phone.trim()) {
-        toast.error('Please fill in your name, email, and phone number.');
+      if (customerName.trim().length < 2) {
+        toast.error('Please enter your full name.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+        toast.error('Please enter a valid email address.');
+        return;
+      }
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 15) {
+        toast.error('Please enter a valid phone number.');
         return;
       }
     }
@@ -120,7 +145,7 @@ export function BookingFlow({
           phone,
           checkIn,
           checkOut,
-          roomType: selectedRoomId,
+          roomType: selectedRoomObj.id,
           guests: adults + children,
           rooms,
           specialRequests,
@@ -214,7 +239,7 @@ export function BookingFlow({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Check-in
+                      Check-in <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="date"
@@ -226,7 +251,7 @@ export function BookingFlow({
                   </div>
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Check-out
+                      Check-out <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="date"
@@ -248,7 +273,7 @@ export function BookingFlow({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Adults
+                      Adults <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="number"
@@ -278,7 +303,7 @@ export function BookingFlow({
                   </div>
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Rooms
+                      Rooms <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="number"
@@ -304,8 +329,8 @@ export function BookingFlow({
                   Choose from our available rooms for your selected dates.
                 </p>
                 <div className="space-y-4">
-                  {ROOM_OPTIONS.map((room) => {
-                    const isSelected = selectedRoomId === room.id;
+                  {roomList.map((room) => {
+                    const isSelected = selectedRoomObj.id === room.id;
                     return (
                       <div
                         key={room.id}
@@ -317,10 +342,12 @@ export function BookingFlow({
                         }`}
                       >
                         <div className="w-full md:w-1/3 aspect-video bg-gray-200 relative overflow-hidden">
-                          <img
+                          <Image
                             src={room.image}
                             alt={room.name}
-                            className="object-cover w-full h-full"
+                            fill
+                            sizes="(max-width: 768px) 100vw, 33vw"
+                            className="object-cover"
                           />
                         </div>
                         <div className="w-full md:w-2/3">
@@ -367,7 +394,7 @@ export function BookingFlow({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Full Name *
+                      Full Name <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="text"
@@ -380,7 +407,7 @@ export function BookingFlow({
                   </div>
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Email *
+                      Email <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="email"
@@ -393,7 +420,7 @@ export function BookingFlow({
                   </div>
                   <div>
                     <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">
-                      Phone Number *
+                      Phone Number <span className="text-red-600">*</span>
                     </label>
                     <input
                       type="tel"
@@ -507,7 +534,7 @@ export function BookingFlow({
                             </span>
                           </div>
                           <div className="flex justify-between text-sm mb-2 text-gray-600">
-                            <span>GST (18%)</span>
+                            <span>GST ({taxRatePercent}%)</span>
                             <span>₹{pricing.taxes.toLocaleString('en-IN')}</span>
                           </div>
                           <div className="flex justify-between font-medium text-brand-charcoal border-t border-gray-300 pt-4 mt-4">

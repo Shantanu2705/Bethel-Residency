@@ -20,15 +20,9 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      
-      // We push them to dashboard, or admin if they are admin
-      if (email === 'admin@123' || email === 'admin@bethelresidency.com') {
-        router.push('/admin');
-      } else {
-        router.push('/dashboard');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to login');
+      router.push('/dashboard');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to login');
     } finally {
       setLoading(false);
     }
@@ -38,15 +32,10 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      
-      if (result.user.email === 'admin@123' || result.user.email === 'admin@bethelresidency.com') {
-        router.push('/admin');
-      } else {
-        router.push('/dashboard');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to login with Google');
+      await signInWithPopup(auth, googleProvider);
+      router.push('/dashboard');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to login with Google');
     } finally {
       setLoading(false);
     }
@@ -56,7 +45,7 @@ export default function LoginPage() {
     <div className="min-h-screen pt-32 pb-24 flex items-center justify-center bg-brand-offwhite">
       <div className="bg-white p-8 rounded-2xl shadow-xl shadow-black/5 border border-gray-100 max-w-md w-full mx-4">
         <h2 className="text-3xl font-bold text-center mb-8">Welcome Back</h2>
-        
+
         {error && (
           <div className="p-4 mb-6 bg-red-50 text-red-700 rounded-lg border border-red-200 text-sm">
             {error}
@@ -66,19 +55,19 @@ export default function LoginPage() {
         <form onSubmit={handleEmailLogin} className="space-y-6">
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Email Address</label>
-            <input 
-              type="email" 
+            <input
+              type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all"
             />
           </div>
-          
+
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Password</label>
-            <input 
-              type="password" 
+            <input
+              type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -97,7 +86,7 @@ export default function LoginPage() {
           <div className="flex-grow border-t border-gray-200"></div>
         </div>
 
-        <button 
+        <button
           onClick={handleGoogleLogin}
           disabled={loading}
           className="w-full py-3 px-4 border border-gray-300 rounded-lg flex items-center justify-center gap-3 hover:bg-gray-50 transition-colors font-medium text-gray-700"
@@ -112,7 +101,10 @@ export default function LoginPage() {
         </button>
 
         <p className="mt-8 text-center text-sm text-gray-600">
-          Don't have an account? <Link href="/register" className="text-black font-semibold hover:underline">Create one</Link>
+          Don&apos;t have an account?{' '}
+          <Link href="/register" className="text-black font-semibold hover:underline">
+            Create one
+          </Link>
         </p>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { calculateStayPricing } from '@/lib/booking/rooms';
+import { getPublishedRooms, getSiteSettings } from '@/lib/cms/server';
 import {
   formatIstTimestamp,
   generateMerchantTxnNo,
@@ -41,11 +42,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const [cmsRooms, siteSettings] = await Promise.all([
+      getPublishedRooms(),
+      getSiteSettings(),
+    ]);
+    const matchedCmsRoom = cmsRooms.find(
+      (r) => r.id === roomType || r.slug === roomType
+    );
+
     const pricing = calculateStayPricing({
       roomType,
       checkIn,
       checkOut,
       rooms,
+      overridePricePerNight: matchedCmsRoom
+        ? (matchedCmsRoom.discountedPrice ?? matchedCmsRoom.price)
+        : undefined,
+      overrideRoomName: matchedCmsRoom?.title,
+      taxRatePercent: siteSettings.taxRatePercent,
     });
 
     const merchantTxnNo =

@@ -5,49 +5,97 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { calculateStayPricing } from '@/lib/booking/rooms';
+import { isValidPhone } from '@/lib/validation/forms';
 import toast from 'react-hot-toast';
 
-const FORM_ROOMS = [
-  { id: 'standard', name: 'Standard', desc: 'Non-AC · ₹2,500/night' },
-  { id: 'standard-ac', name: 'Standard AC', desc: 'AC Included · ₹3,200/night' },
-  { id: 'deluxe', name: 'Deluxe', desc: 'Premium AC · ₹4,500/night' },
-  { id: 'suite', name: 'Suite', desc: 'Luxury AC · ₹8,000/night' },
+export interface FormRoomOption {
+  id: string;
+  name: string;
+  pricePerNight?: number;
+  desc: string;
+}
+
+const DEFAULT_FORM_ROOMS: FormRoomOption[] = [
+  { id: 'standard', name: 'Standard', pricePerNight: 2500, desc: 'Non-AC · ₹2,500/night' },
+  { id: 'standard-ac', name: 'Standard AC', pricePerNight: 3200, desc: 'AC Included · ₹3,200/night' },
+  { id: 'deluxe', name: 'Deluxe', pricePerNight: 4500, desc: 'Premium AC · ₹4,500/night' },
+  { id: 'suite', name: 'Suite', pricePerNight: 8000, desc: 'Luxury AC · ₹8,000/night' },
 ];
 
-export function BookingForm() {
+export function BookingForm({
+  rooms = DEFAULT_FORM_ROOMS,
+  taxRatePercent = 18,
+}: {
+  rooms?: FormRoomOption[];
+  taxRatePercent?: number;
+}) {
   const { user } = useAuth();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
-  const [roomType, setRoomType] = useState('deluxe');
+  const [roomType, setRoomType] = useState(rooms[0]?.id || 'deluxe');
   const [paymentOption, setPaymentOption] = useState<'online' | 'hotel'>('online');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const selectedRoom = rooms.find((r) => r.id === roomType) || rooms[0];
 
   const pricing = useMemo(() => {
-    if (!checkIn || !checkOut || !roomType) return null;
+    if (!checkIn || !checkOut || !selectedRoom) return null;
     try {
       return calculateStayPricing({
-        roomType,
+        roomType: selectedRoom.id,
         checkIn,
         checkOut,
         rooms: 1,
+        overridePricePerNight: selectedRoom.pricePerNight,
+        overrideRoomName: selectedRoom.name,
+        taxRatePercent,
       });
     } catch {
       return null;
     }
-  }, [roomType, checkIn, checkOut]);
+  }, [selectedRoom, checkIn, checkOut, taxRatePercent]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
+    const customerName = String(formData.get('customerName') ?? '').trim();
+    const email = String(formData.get('email') ?? '').trim();
+    const phone = String(formData.get('phone') ?? '').trim();
+
+    const nextErrors: Record<string, string> = {};
+    if (customerName.length < 2) {
+      nextErrors.customerName = 'Please enter your full name.';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
+    if (!isValidPhone(phone)) {
+      nextErrors.phone = 'Please enter a valid phone number.';
+    }
+    if (!checkIn) {
+      nextErrors.checkIn = 'Please select a check-in date.';
+    }
+    if (!checkOut || (checkIn && new Date(checkOut) <= new Date(checkIn))) {
+      nextErrors.checkOut = 'Check-out date must be after check-in date.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      toast.error(Object.values(nextErrors)[0]);
+      return;
+    }
+
+    setErrors({});
     const payload = {
-      customerName: String(formData.get('customerName') ?? ''),
-      email: String(formData.get('email') ?? ''),
-      phone: String(formData.get('phone') ?? ''),
+      customerName,
+      email,
+      phone,
       checkIn,
       checkOut,
-      roomType,
+      roomType: selectedRoom.id,
       guests: parseInt(String(formData.get('guests') ?? '2'), 10),
       rooms: 1,
       userId: user?.uid || undefined,
@@ -90,11 +138,11 @@ export function BookingForm() {
     <div className="bg-white p-6 md:p-8 rounded-2xl shadow-xl shadow-black/5 border border-gray-100">
       <h3 className="text-2xl font-semibold mb-6">Book Your Stay</h3>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <label htmlFor="customerName" className="text-sm font-medium text-gray-700">
-              Full Name
+              Full Name <span className="text-red-600">*</span>
             </label>
             <input
               required
@@ -105,11 +153,16 @@ export function BookingForm() {
               defaultValue={user?.displayName || ''}
               className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all"
             />
+            {errors.customerName && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.customerName}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
             <label htmlFor="email" className="text-sm font-medium text-gray-700">
-              Email Address
+              Email Address <span className="text-red-600">*</span>
             </label>
             <input
               required
@@ -120,11 +173,16 @@ export function BookingForm() {
               defaultValue={user?.email || ''}
               className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all"
             />
+            {errors.email && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.email}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
             <label htmlFor="phone" className="text-sm font-medium text-gray-700">
-              Phone Number
+              Phone Number <span className="text-red-600">*</span>
             </label>
             <input
               required
@@ -134,11 +192,16 @@ export function BookingForm() {
               placeholder="+91 98765 43210"
               className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all"
             />
+            {errors.phone && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.phone}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
             <label htmlFor="guests" className="text-sm font-medium text-gray-700">
-              Number of Guests
+              Number of Guests <span className="text-red-600">*</span>
             </label>
             <select
               required
@@ -157,7 +220,7 @@ export function BookingForm() {
 
           <div className="space-y-2">
             <label htmlFor="checkIn" className="text-sm font-medium text-gray-700">
-              Check-in Date
+              Check-in Date <span className="text-red-600">*</span>
             </label>
             <input
               required
@@ -169,11 +232,16 @@ export function BookingForm() {
               onChange={(e) => setCheckIn(e.target.value)}
               className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all"
             />
+            {errors.checkIn && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.checkIn}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
             <label htmlFor="checkOut" className="text-sm font-medium text-gray-700">
-              Check-out Date
+              Check-out Date <span className="text-red-600">*</span>
             </label>
             <input
               required
@@ -185,14 +253,19 @@ export function BookingForm() {
               onChange={(e) => setCheckOut(e.target.value)}
               className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all"
             />
+            {errors.checkOut && (
+              <p role="alert" className="text-xs text-red-600">
+                {errors.checkOut}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2 md:col-span-2">
             <label className="text-sm font-medium text-gray-700 mb-2 block">
-              Room Type
+              Room Type <span className="text-red-600">*</span>
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {FORM_ROOMS.map((room) => (
+              {rooms.map((room) => (
                 <label
                   key={room.id}
                   className="relative flex flex-col p-4 cursor-pointer border rounded-xl hover:bg-gray-50 focus-within:ring-2 focus-within:ring-black transition-all"
@@ -221,7 +294,7 @@ export function BookingForm() {
 
         <div className="space-y-3 md:col-span-2 mt-4">
           <span className="text-sm font-medium text-gray-700 block">
-            Payment Method
+            Payment Method <span className="text-red-600">*</span>
           </span>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label

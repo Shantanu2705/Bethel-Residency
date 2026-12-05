@@ -113,6 +113,9 @@ export function calculateStayPricing(params: {
   checkIn: string;
   checkOut: string;
   rooms?: number;
+  overridePricePerNight?: number;
+  overrideRoomName?: string;
+  taxRatePercent?: number;
 }): StayPricing {
   const { roomType, checkIn, checkOut } = params;
   const rooms = Math.max(1, Math.floor(params.rooms ?? 1));
@@ -130,15 +133,30 @@ export function calculateStayPricing(params: {
     throw new Error('Check-out date must be after check-in date.');
   }
 
-  const room = resolveRoomInfo(roomType);
-  const baseAmount = room.pricePerNight * nights * rooms;
-  const taxes = Math.round(baseAmount * TAX_RATE);
+  let roomId = roomType;
+  let roomName = params.overrideRoomName ?? '';
+  let pricePerNight = params.overridePricePerNight ?? 0;
+
+  if (!pricePerNight || !roomName) {
+    const resolved = resolveRoomInfo(roomType);
+    roomId = resolved.id;
+    roomName = roomName || resolved.name;
+    pricePerNight = pricePerNight || resolved.pricePerNight;
+  }
+
+  const effectiveTaxRate =
+    typeof params.taxRatePercent === 'number'
+      ? params.taxRatePercent / 100
+      : TAX_RATE;
+
+  const baseAmount = pricePerNight * nights * rooms;
+  const taxes = Math.round(baseAmount * effectiveTaxRate);
   const totalAmount = baseAmount + taxes;
 
   return {
-    roomId: room.id,
-    roomName: room.name,
-    pricePerNight: room.pricePerNight,
+    roomId,
+    roomName,
+    pricePerNight,
     nights,
     rooms,
     baseAmount,

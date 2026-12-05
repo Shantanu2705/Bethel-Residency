@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    function isValidImage() {
+      return request.resource.contentType.matches('image/.*')
+        && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    function isValidVideo() {
+      return request.resource.contentType.matches('video/.*')
+        && request.resource.size <= 80 * 1024 * 1024;
+    }
+
+    // Public CMS media folders
+    match /{folder}/{allPaths=**} {
+      allow read: if folder in ['rooms', 'dining', 'celebrations', 'travel', 'gallery', 'videos', 'website'];
+      allow write: if isAdmin()
+        && folder in ['rooms', 'dining', 'celebrations', 'travel', 'gallery', 'videos', 'website']
+        && (isValidImage() || isValidVideo());
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everywhere else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

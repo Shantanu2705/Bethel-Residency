@@ -7,14 +7,18 @@ import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
+import type { CmsNavigationItem, CmsSiteSettings } from "@/lib/cms/types";
 
-export default function Navbar() {
+interface NavbarProps {
+  navItems: CmsNavigationItem[];
+  settings: CmsSiteSettings;
+}
+
+export default function Navbar({ navItems, settings }: NavbarProps) {
   const { user, isAdmin } = useAuth();
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const isHeroTop = pathname === "/" && !isScrolled;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -24,31 +28,41 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: "Home", href: "/" },
-    { name: "About", href: "/about" },
-    { name: "Stay", href: "/stay" },
-    { name: "Dining", href: "/dining" },
-    { name: "Celebrate", href: "/celebrate" },
-    { name: "Wellness", href: "/wellness" },
-    { name: "Travel Guide", href: "/travel-guide" },
-  ];
+  // Keep dedicated Admin layout completely separate from public Navbar
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
+  const isHeroTop = pathname === "/" && !isScrolled;
+  const visibleLinks = navItems.filter((item) => item.enabled);
 
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-in-out ${
         isScrolled
-          ? "bg-white/90 backdrop-blur-md shadow-sm py-4"
+          ? "bg-white/90 backdrop-blur-md shadow-sm py-3"
           : isHeroTop
-            ? "bg-gradient-to-b from-black/55 to-transparent py-6"
-            : "bg-brand-cream/85 backdrop-blur-sm py-5"
+            ? "bg-gradient-to-b from-black/55 to-transparent py-5"
+            : "bg-brand-cream/90 backdrop-blur-sm py-4"
       }`}
     >
+      {settings.announcementEnabled && settings.announcementText && (
+        <div className="bg-brand-charcoal text-brand-cream text-xs py-1.5 px-4 text-center -mt-3 mb-2">
+          {settings.announcementLink ? (
+            <Link href={settings.announcementLink} className="hover:underline">
+              {settings.announcementText}
+            </Link>
+          ) : (
+            <span>{settings.announcementText}</span>
+          )}
+        </div>
+      )}
+
       <div className="container mx-auto px-6 md:px-12 flex justify-between items-center">
         <Link href="/" className="flex items-center z-50">
           <Image
-            src="/logo.jpeg"
-            alt="Bethal Residency Logo"
+            src={settings.logoUrl || "/logo.jpeg"}
+            alt={settings.siteName || "Bethel Residency"}
             width={140}
             height={140}
             className="h-14 md:h-16 w-auto object-contain rounded-sm shadow-sm"
@@ -57,13 +71,15 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-8">
-          {navLinks.map((link) => {
+        <nav className="hidden lg:flex items-center gap-7">
+          {visibleLinks.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
-                key={link.name}
+                key={link.id}
                 href={link.href}
+                target={link.isExternal ? "_blank" : undefined}
+                rel={link.isExternal ? "noopener noreferrer" : undefined}
                 className={`text-sm font-medium tracking-wide transition-colors ${
                   isHeroTop
                     ? active
@@ -74,7 +90,7 @@ export default function Navbar() {
                       : "text-brand-charcoal hover:text-brand-green"
                 }`}
               >
-                {link.name}
+                {link.label}
               </Link>
             );
           })}
@@ -95,14 +111,14 @@ export default function Navbar() {
             </Link>
           ) : (
             <Link
-              href={isAdmin ? "/admin" : "/dashboard"}
+              href={isAdmin ? "/admin/dashboard" : "/dashboard"}
               className={`hidden md:block text-sm font-medium transition-colors ${
                 isHeroTop
                   ? "text-white/90 hover:text-white"
                   : "text-brand-charcoal hover:text-brand-green"
               }`}
             >
-              {isAdmin ? "Admin" : "Dashboard"}
+              {isAdmin ? "Admin CMS" : "Dashboard"}
             </Link>
           )}
 
@@ -139,22 +155,23 @@ export default function Navbar() {
             className="absolute top-0 left-0 right-0 h-screen bg-brand-cream flex flex-col pt-28 px-6 lg:hidden overflow-y-auto pb-12"
           >
             <nav className="flex flex-col gap-5 items-center text-center">
-              {navLinks.map((link) => (
+              {visibleLinks.map((link) => (
                 <Link
-                  key={link.name}
+                  key={link.id}
                   href={link.href}
+                  target={link.isExternal ? "_blank" : undefined}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="text-2xl font-serif text-brand-charcoal hover:text-brand-green transition-colors"
                 >
-                  {link.name}
+                  {link.label}
                 </Link>
               ))}
               <Link
-                href={!user ? "/login" : isAdmin ? "/admin" : "/dashboard"}
+                href={!user ? "/login" : isAdmin ? "/admin/dashboard" : "/dashboard"}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="text-lg font-medium text-brand-green hover:text-brand-charcoal transition-colors mt-2"
               >
-                {!user ? "Sign In" : isAdmin ? "Admin Dashboard" : "My Dashboard"}
+                {!user ? "Sign In" : isAdmin ? "Admin CMS" : "My Dashboard"}
               </Link>
               <Link
                 href="/booking"

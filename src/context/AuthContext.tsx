@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { User, onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase/client';
-import Cookies from 'js-cookie';
 
 interface AuthContextType {
   user: User | null;
@@ -21,20 +20,31 @@ const AuthContext = createContext<AuthContextType>({
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      
+
       if (currentUser) {
-        // Set a cookie so the server knows the user is logged in (optional for SSR checks)
-        const token = await currentUser.getIdToken();
-        Cookies.set('auth_token', token, { expires: 1 });
+        try {
+          const tokenResult = await currentUser.getIdTokenResult();
+          const hasClaim = tokenResult.claims?.admin === true;
+          if (hasClaim) {
+            setIsAdmin(true);
+          } else {
+            const res = await fetch('/api/admin/session');
+            const data = await res.json();
+            setIsAdmin(Boolean(data.authenticated));
+          }
+        } catch {
+          setIsAdmin(false);
+        }
       } else {
-        Cookies.remove('auth_token');
+        setIsAdmin(false);
       }
-      
+
       setLoading(false);
     });
 
@@ -42,12 +52,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = async () => {
+    await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
     await firebaseSignOut(auth);
-    Cookies.remove('auth_token');
+    setIsAdmin(false);
   };
-
-  // We are hardcoding the admin email as requested for this specific project
-  const isAdmin = user?.email === 'admin@123' || user?.email === 'admin@bethelresidency.com';
 
   return (
     <AuthContext.Provider value={{ user, isAdmin, loading, logout }}>

@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // Admin registry — strictly private to admins
+    match /admins/{adminId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Customer enquiries — strictly private to admins (public submits via server API)
+    match /enquiries/{enquiryId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Payment transactions — strictly private to admins (mutated via trusted server APIs)
+    match /payment_transactions/{txnId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Bookings — owner can read their own; admin has full access
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // Published CMS collections — public read only when published, admin full access
+    match /rooms/{roomId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /dining/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /diningCategories/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /menuItems/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /celebrations/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /travelPackages/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /gallery/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /videos/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /testimonials/{docId} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /navigation/{docId} {
+      allow read: if isAdmin() || resource.data.enabled == true;
+      allow write: if isAdmin();
+    }
+
+    // Global CMS config collections — public read, admin write only
+    match /websiteContent/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /seo/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pricing/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Default deny for any unlisted collection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,11 +1,22 @@
 'use server'
 
 import { adminDb } from '@/lib/firebase/admin';
+import { getAdminSession } from '@/lib/auth/admin-session';
 
-export async function updateBookingStatus(id: string, status: 'pending' | 'confirmed' | 'cancelled') {
+export async function updateBookingStatus(
+  id: string,
+  status: 'pending' | 'confirmed' | 'cancelled'
+) {
+  const session = await getAdminSession();
+  if (!session) {
+    return { success: false, error: 'Unauthorized: admin access required.' };
+  }
+
   try {
     await adminDb.collection('bookings').doc(id).update({
-      status
+      status,
+      updatedAt: new Date().toISOString(),
+      updatedBy: session.email,
     });
     return { success: true };
   } catch (error) {
@@ -15,6 +26,11 @@ export async function updateBookingStatus(id: string, status: 'pending' | 'confi
 }
 
 export async function deleteBooking(id: string) {
+  const session = await getAdminSession();
+  if (!session) {
+    return { success: false, error: 'Unauthorized: admin access required.' };
+  }
+
   try {
     await adminDb.collection('bookings').doc(id).delete();
     return { success: true };

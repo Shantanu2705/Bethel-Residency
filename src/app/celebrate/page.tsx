@@ -1,115 +1,148 @@
-"use client";
-
-import { motion } from "framer-motion";
+import type { Metadata } from "next";
 import Image from "next/image";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Button } from "@/components/ui/Button";
+import { Check } from "lucide-react";
+import { EnquiryForm } from "@/components/forms/EnquiryForm";
+import {
+  getAllCelebrations,
+  getPageMetadata,
+  getSiteSettings,
+  getWebsiteContent,
+} from "@/lib/cms/server";
 
-export default function CelebratePage() {
+export const revalidate = 300;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return await getPageMetadata("celebrate");
+}
+
+export default async function CelebratePage() {
+  const [content, celebrations, settings] = await Promise.all([
+    getWebsiteContent(),
+    getAllCelebrations(),
+    getSiteSettings(),
+  ]);
+
+  const published = celebrations.filter((c) => c.status === "published");
+  const primaryImage =
+    published[0]?.featuredImage ||
+    "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=1400&auto=format&fit=crop";
+  const galleryPhotos = published.flatMap((p) => p.images).slice(0, 2);
+
   return (
     <main className="pt-32 pb-24 bg-brand-offwhite min-h-screen">
       <div className="container mx-auto px-6 md:px-12 mb-16 text-center">
-        <motion.h1 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="text-5xl md:text-7xl font-serif text-brand-charcoal mb-6"
-        >
-          Celebrate Life&apos;s Special Moments
-        </motion.h1>
-        <motion.p 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="text-gray-600 max-w-2xl mx-auto text-lg md:text-xl font-light"
-        >
-          The perfect setting for intimate gatherings and joyous celebrations.
-        </motion.p>
+        <h1 className="text-5xl md:text-7xl font-serif text-brand-charcoal mb-6">
+          {content.celebrateHeroTitle}
+        </h1>
+        <p className="text-gray-600 max-w-2xl mx-auto text-lg md:text-xl font-light">
+          {content.celebrateHeroSubtitle}
+        </p>
       </div>
+
+      {/* Packages Showcase */}
+      {published.length > 0 && (
+        <div className="container mx-auto px-6 md:px-12 mb-20 grid grid-cols-1 md:grid-cols-2 gap-8">
+          {published.map((pkg) => (
+            <div
+              key={pkg.id}
+              className="bg-white border border-gray-100 shadow-lg overflow-hidden flex flex-col"
+            >
+              {pkg.featuredImage && (
+                <div className="relative h-64 w-full">
+                  <Image
+                    src={pkg.featuredImage}
+                    alt={pkg.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover"
+                  />
+                </div>
+              )}
+              <div className="p-8 flex-1 flex flex-col">
+                <div className="flex justify-between items-start gap-4 mb-2">
+                  <span className="text-xs uppercase tracking-widest text-brand-green font-medium">
+                    {pkg.category} · {pkg.capacity}
+                  </span>
+                  <span className="text-lg font-serif text-brand-charcoal">
+                    {settings.currencySymbol}
+                    {Number(pkg.discountedPrice ?? pkg.price).toLocaleString("en-IN")}
+                    <span className="text-xs font-sans text-gray-500">
+                      {" "}
+                      / {pkg.pricingType}
+                    </span>
+                  </span>
+                </div>
+                <h2 className="text-2xl font-serif text-brand-charcoal mb-3">
+                  {pkg.title}
+                </h2>
+                <p className="text-gray-600 text-sm font-light mb-5 leading-relaxed">
+                  {pkg.description}
+                </p>
+                {pkg.inclusions.length > 0 && (
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-600 mt-auto pt-4 border-t border-gray-100">
+                    {pkg.inclusions.map((inc, idx) => (
+                      <li key={idx} className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-brand-green shrink-0" />
+                        {inc}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="container mx-auto px-6 md:px-12 flex flex-col lg:flex-row gap-16 items-start">
         <div className="w-full lg:w-1/2">
           <div className="relative aspect-[4/3] w-full shadow-2xl rounded-sm overflow-hidden mb-8">
-            <Image 
-              src="https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=1400&auto=format&fit=crop"
+            <Image
+              src={primaryImage}
               alt="Celebration Setup"
               fill
+              priority
+              fetchPriority="high"
+              sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="relative aspect-square w-full shadow-md rounded-sm overflow-hidden">
-               <Image 
-                src="https://images.unsplash.com/photo-1522228115018-d838bcce5c3a?q=80&w=800&auto=format&fit=crop"
+              <Image
+                src={
+                  galleryPhotos[0] ||
+                  "https://images.unsplash.com/photo-1522228115018-d838bcce5c3a?q=80&w=800&auto=format&fit=crop"
+                }
                 alt="Gathering"
                 fill
+                sizes="(max-width: 1024px) 50vw, 25vw"
                 className="object-cover"
               />
             </div>
             <div className="relative aspect-square w-full shadow-md rounded-sm overflow-hidden">
-               <Image 
-                src="https://images.unsplash.com/photo-1530103862676-de8892b12fa7?q=80&w=800&auto=format&fit=crop"
-                alt="Dinner"
+              <Image
+                src={
+                  galleryPhotos[1] ||
+                  "/images/celebration-dinner.jpg"
+                }
+                alt="Celebration Dinner"
                 fill
+                sizes="(max-width: 1024px) 50vw, 25vw"
                 className="object-cover"
               />
             </div>
           </div>
         </div>
 
-        <div className="w-full lg:w-1/2 bg-white p-8 md:p-12 shadow-xl border border-gray-100">
-          <h3 className="text-3xl font-serif text-brand-charcoal mb-2">Plan Your Event</h3>
-          <p className="text-gray-500 mb-8 font-light">Fill out the form below and our team will get in touch to help organize your perfect event.</p>
-          
-          <form className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Name</label>
-                <input type="text" className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors" required />
-              </div>
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Phone</label>
-                <input type="tel" className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors" required />
-              </div>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Email</label>
-                <input type="email" className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors" required />
-              </div>
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Event Type</label>
-                <select className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors appearance-none" required>
-                  <option value="">Select an event</option>
-                  <option value="birthday">Birthday Celebration</option>
-                  <option value="family">Family Gathering</option>
-                  <option value="anniversary">Anniversary</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Number of Guests</label>
-                <input type="number" min="1" className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors" required />
-              </div>
-              <div>
-                <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Preferred Date</label>
-                <input type="date" className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors" required />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2 font-medium">Message</label>
-              <textarea rows={4} className="w-full border-b border-gray-300 py-2 focus:outline-none focus:border-brand-green bg-transparent transition-colors resize-none" placeholder="Tell us more about your requirements..."></textarea>
-            </div>
-
-            <Button type="button" size="lg" className="w-full mt-4">
-              Send Enquiry
-            </Button>
-          </form>
+        <div className="w-full lg:w-1/2">
+          <EnquiryForm
+            category="celebration"
+            title="Plan Your Event"
+            subtitle="Fill out the form below and our team will get in touch to help organize your perfect event."
+            submitLabel="Send Event Enquiry"
+            options={published.map((p) => ({ id: p.id, label: p.title }))}
+          />
         </div>
       </div>
     </main>

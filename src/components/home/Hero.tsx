@@ -2,16 +2,19 @@
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { BookingWidget } from "../booking/BookingWidget";
 import { Button } from "../ui/Button";
+import type { CmsWebsiteContent } from "@/lib/cms/types";
 
-export function Hero() {
+export function Hero({ content }: { content: CmsWebsiteContent }) {
   const [textIndex, setTextIndex] = useState(0);
-  const rotatingTexts = [
-    "Your Peaceful Stay Begins Here.",
-    "Experience Serenity.",
-    "Feel at Home."
-  ];
+  const [videoReady, setVideoReady] = useState(false);
+  const rotatingTexts =
+    content.heroHeadlines?.length > 0
+      ? content.heroHeadlines
+      : ["Your Peaceful Stay Begins Here.", "Experience Serenity.", "Feel at Home."];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -22,29 +25,47 @@ export function Hero() {
 
   return (
     <section className="relative h-screen w-full flex items-center justify-center">
-      {/* Background Video */}
+      {/* Instant LCP Poster Image + Progressive Ambient Video */}
       <div className="absolute inset-0 bg-[#2A2A2A] overflow-hidden">
-        <video 
-          autoPlay 
-          loop 
-          muted 
-          playsInline 
-          className="absolute inset-0 w-full h-full object-cover"
-        >
-          <source src="/Video.mp4" type="video/mp4" />
-        </video>
-        <div className="absolute inset-0 bg-black/40"></div>
+        {content.heroImage && (
+          <Image
+            src={content.heroImage}
+            alt={content.heroTagline || "Bethel Residency"}
+            fill
+            priority
+            fetchPriority="high"
+            sizes="100vw"
+            className="object-cover"
+          />
+        )}
+        {content.heroVideo && (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster={content.heroImage || undefined}
+            onCanPlay={() => setVideoReady(true)}
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+              videoReady ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <source src={content.heroVideo} type="video/mp4" />
+          </video>
+        )}
+        <div className="absolute inset-0 bg-black/45"></div>
       </div>
 
       <div className="relative z-10 container mx-auto px-6 md:px-12 flex flex-col items-center text-center mt-20">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: "easeOut" }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
           className="mb-6"
         >
           <span className="text-brand-cream text-sm md:text-base tracking-[0.3em] uppercase font-medium">
-            Welcome to Bethal Residency
+            {content.heroTagline}
           </span>
         </motion.div>
 
@@ -54,7 +75,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
             className="text-5xl md:text-7xl lg:text-8xl font-serif text-brand-cream leading-tight"
           >
             {rotatingTexts[textIndex]}
@@ -64,24 +85,30 @@ export function Hero() {
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 0.8 }}
+          transition={{ duration: 0.8, delay: 0.4 }}
           className="text-gray-200 text-lg md:text-xl font-light max-w-2xl mb-12 leading-relaxed"
         >
-          Experience comfort, warmth, and peaceful hospitality at Matigara's premier boutique stay.
+          {content.heroDescription}
         </motion.p>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 1 }}
+          transition={{ duration: 0.8, delay: 0.5 }}
           className="flex flex-col sm:flex-row gap-6 mb-24"
         >
-          <Button size="lg" onClick={() => window.location.href = '/booking'}>
-            Book Your Stay
-          </Button>
-          <Button variant="outline" size="lg" className="border-brand-cream text-brand-cream hover:bg-brand-cream hover:text-brand-charcoal" onClick={() => window.location.href = '/about'}>
-            Explore the Residency
-          </Button>
+          <Link href={content.heroPrimaryCtaHref || "/booking"}>
+            <Button size="lg">{content.heroPrimaryCtaText || "Book Your Stay"}</Button>
+          </Link>
+          <Link href={content.heroSecondaryCtaHref || "/about"}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="border-brand-cream text-brand-cream hover:bg-brand-cream hover:text-brand-charcoal"
+            >
+              {content.heroSecondaryCtaText || "Explore the Residency"}
+            </Button>
+          </Link>
         </motion.div>
       </div>
 
